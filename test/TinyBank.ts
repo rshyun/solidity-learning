@@ -18,6 +18,9 @@ describe("TinyBank", () => {
     tinyBankC = await hre.ethers.deployContract("TinyBank", [
       await myTokenC.getAddress(),
     ]);
+    await tinyBankC.addManager(signers[1].address);
+    await tinyBankC.addManager(signers[2].address);
+
     await myTokenC.setManager(tinyBankC.getAddress());
   });
 
@@ -77,12 +80,31 @@ describe("TinyBank", () => {
       );
     });
 
+    // it("Should revert when changing rewardPerBlock by hacker", async () => {
+    //   const hacker = signers[3];
+    //   const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
+    //   await expect(
+    //     tinyBankC.connect(hacker).setRewardPerBlock(rewardToChange),
+    //   ).to.be.revertedWith("You are not authorized to manage this contract");
+    // });
+
     it("Should revert when changing rewardPerBlock by hacker", async () => {
       const hacker = signers[3];
       const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
       await expect(
         tinyBankC.connect(hacker).setRewardPerBlock(rewardToChange),
-      ).to.be.revertedWith("You are not authorized to manage this contract");
+      ).to.be.revertedWith("You are not a manager");
+    });
+
+    it("Should revert when not all managers confirmed", async () => {
+      const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
+
+      await tinyBankC.connect(signers[0]).confirm();
+      await tinyBankC.connect(signers[1]).confirm();
+
+      await expect(
+        tinyBankC.connect(signers[0]).setRewardPerBlock(rewardToChange),
+      ).to.be.revertedWith("Not all confirmed yet");
     });
   });
 });
